@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>¡Feliz Cumpleaños!</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: radial-gradient(circle at bottom, #161b33 0%, #070910 100%);
+      color: #ffffff;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      height: 100dvh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    /* Cielo estrellado */
+    .estrellas {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .estrella {
+      position: absolute;
+      background: #ffffff;
+      border-radius: 50%;
+      animation: titilar var(--duracion) infinite alternate ease-in-out;
+    }
+
+    @keyframes titilar {
+      0% { opacity: 0.15; transform: scale(0.8); }
+      100% { opacity: 0.95; transform: scale(1.2); }
+    }
+
+    canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    .tarjeta {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      padding: 1rem;
+      width: 100%;
+      max-width: 560px;
+    }
+
+    /* Mensaje oculto hasta la primera explosión */
+    .mensaje {
+      opacity: 0;
+      transform: translateY(20px) scale(0.9);
+      transition: opacity 1s ease-out, transform 1s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      margin-bottom: 2.5rem;
+    }
+
+    .mensaje.visible {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    .titulo {
+      font-size: clamp(1.2rem, 4vw, 1.6rem);
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: #ffd166;
+      margin-bottom: 0.3rem;
+    }
+
+    .nombre {
+      font-size: clamp(2.4rem, 9vw, 3.8rem);
+      font-weight: 800;
+      background: linear-gradient(90deg, #ff758f, #ffd166, #4cc9f0);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 0 14px rgba(255, 209, 102, 0.45));
+    }
+
+    /* Escena central: Gatito + Pastel + Dinosaurio */
+    .escena-fiesta {
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      gap: clamp(6px, 2.5vw, 16px);
+      width: 100%;
+      margin-top: 0.5rem;
+    }
+
+    /* Mascotas SVG */
+    .mascota {
+      width: clamp(68px, 18vw, 90px);
+      height: auto;
+      cursor: pointer;
+      position: relative;
+      user-select: none;
+      animation: saltoAlegre 1.8s infinite ease-in-out;
+      transition: transform 0.2s ease;
+    }
+
+    .mascota.dino {
+      animation-delay: 0.45s;
+    }
+
+    .mascota:active {
+      transform: scale(1.18) translateY(-10px) !important;
+    }
+
+    @keyframes saltoAlegre {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-8px); }
+    }
+
+    .globo-texto {
+      position: absolute;
+      top: -34px;
+      left: 50%;
+      transform: translateX(-50%) scale(0);
+      background: #ffffff;
+      color: #141829;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 12px;
+      white-space: nowrap;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
+      pointer-events: none;
+      transition: transform 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    .mascota.hablando .globo-texto {
+      transform: translateX(-50%) scale(1);
+    }
+
+    /* Pastel */
+    .pastel-contenedor {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      filter: drop-shadow(0 0 18px rgba(255, 117, 143, 0.25));
+    }
+
+    .velas {
+      display: flex;
+      gap: 18px;
+      margin-bottom: -4px;
+      z-index: 3;
+    }
+
+    .vela {
+      width: 9px;
+      height: 32px;
+      background: repeating-linear-gradient(
+        45deg,
+        #ffffff,
+        #ffffff 4px,
+        #ff4d6d 4px,
+        #ff4d6d 8px
+      );
+      border-radius: 3px 3px 0 0;
+      position: relative;
+    }
+
+    .llama {
+      position: absolute;
+      top: -16px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 11px;
+      height: 16px;
+      background: radial-gradient(circle at 50% 80%, #ffffff 10%, #ffbe0b 55%, #fb5607 95%);
+      border-radius: 50% 50% 35% 35%;
+      box-shadow: 0 0 12px #ffbe0b, 0 0 24px #fb5607;
+      animation: parpadeo 0.25s infinite alternate ease-in-out;
+      transform-origin: bottom center;
+    }
+
+    .vela:nth-child(2) .llama { animation-delay: 0.1s; }
+    .vela:nth-child(3) .llama { animation-delay: 0.2s; }
+
+    @keyframes parpadeo {
+      0% { transform: translateX(-50%) scale(1) rotate(-2deg); }
+      100% { transform: translateX(-50%) scale(1.08, 0.92) rotate(2deg); }
+    }
+
+    .piso-superior {
+      width: 124px;
+      height: 44px;
+      background: linear-gradient(180deg, #ff8fa3 0%, #ff758f 100%);
+      border-radius: 12px 12px 4px 4px;
+      position: relative;
+      overflow: hidden;
+      box-shadow: inset 0 -6px 0 rgba(0, 0, 0, 0.12);
+    }
+
+    .piso-inferior {
+      width: 176px;
+      height: 54px;
+      background: linear-gradient(180deg, #ff4d6d 0%, #e03152 100%);
+      border-radius: 12px 12px 6px 6px;
+      position: relative;
+      overflow: hidden;
+      box-shadow: inset 0 -8px 0 rgba(0, 0, 0, 0.15);
+    }
+
+    .glaseado {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 14px;
+      background: #fff0f3;
+      border-radius: 10px 10px 14px 14px;
+      box-shadow: 0 3px 4px rgba(0, 0, 0, 0.12);
+    }
+
+    .chispa {
+      position: absolute;
+      width: 5px;
+      height: 3px;
+      border-radius: 2px;
+    }
+
+    .cinta {
+      position: absolute;
+      bottom: 7px;
+      left: 0;
+      right: 0;
+      height: 6px;
+      background: #ffd166;
+    }
+
+    .piso-superior::after,
+    .piso-inferior::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 50%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.28), transparent);
+      transform: skewX(-25deg);
+      animation: brilloPastel 4s infinite ease-in-out;
+    }
+
+    @keyframes brilloPastel {
+      0%, 60% { left: -100%; }
+      100% { left: 160%; }
+    }
+
+    .plato {
+      width: 205px;
+      height: 11px;
+      background: linear-gradient(90deg, #94a3b8, #f1f5f9, #94a3b8);
+      border-radius: 50%;
+      margin-top: -2px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.65);
+    }
+
+    /* Botón y modal para dedicatoria */
+    .acciones {
+      margin-top: 2rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.8rem;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity 1s ease 0.6s, transform 1s ease 0.6s;
+    }
+
+    .acciones.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .btn-carta {
+      background: linear-gradient(135deg, #ffd166 0%, #ff9f1c 100%);
+      color: #141829;
+      border: none;
+      padding: 0.75rem 1.5rem;
+      border-radius: 999px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 4px 15px rgba(255, 209, 102, 0.35);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .btn-carta:hover {
+      transform: scale(1.05);
+      box-shadow: 0 6px 20px rgba(255, 209, 102, 0.55);
+    }
+
+    .subtitulo {
+      font-size: 0.85rem;
+      color: #94a3b8;
+    }
+
+    .modal-fondo {
+      position: fixed;
+      inset: 0;
+      background: rgba(7, 9, 16, 0.75);
+      backdrop-filter: blur(6px);
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.35s ease;
+    }
+
+    .modal-fondo.abierto {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-caja {
+      background: linear-gradient(145deg, #1e243b, #121626);
+      border: 1px solid rgba(255, 209, 102, 0.35);
+      border-radius: 20px;
+      padding: 2rem 1.6rem;
+      max-width: 400px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
+      transform: scale(0.9);
+      transition: transform 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    .modal-fondo.abierto .modal-caja {
+      transform: scale(1);
+    }
+
+    .modal-caja h2 {
+      color: #ffd166;
+      font-size: 1.4rem;
+      margin-bottom: 1rem;
+    }
+
+    .modal-caja p {
+      color: #e2e8f0;
+      font-size: 1rem;
+      line-height: 1.6;
+      margin-bottom: 1.5rem;
+    }
+
+    .btn-cerrar {
+      background: rgba(255, 255, 255, 0.12);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      padding: 0.55rem 1.4rem;
+      border-radius: 999px;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: background 0.2s ease;
+    }
+
+    .btn-cerrar:hover {
+      background: rgba(255, 255, 255, 0.22);
+    }
+  </style>
+</head>
+<body>
+  <div class="estrellas" id="estrellas"></div>
+  <canvas id="fuegos"></canvas>
+
+  <main class="tarjeta">
+    <div class="mensaje" id="mensaje">
+      <p class="titulo">¡Feliz Cumpleaños!</p>
+      <!-- CAMBIA EL NOMBRE AQUÍ ABAJO -->
+      <h1 class="nombre" id="nombre">Daniela Reina</h1>
+    </div>
+
+    <div class="escena-fiesta">
+      <!-- GATITO CON GORRITO DE FIESTA -->
+            <!-- GATITO BLANCO CON MANCHAS GRIS PARDO ATIGRADO -->
+      <div class="mascota gatito" id="gatito" title="Tócame">
+        <span class="globo-texto">¡Miau, felicidades! 🐾</span>
+        <svg viewBox="0 0 120 130" width="100%" height="100%">
+          <!-- Cola gris atigrada -->
+          <path d="M 28 105 Q 8 92 16 74" fill="none" stroke="#8c8279" stroke-width="8" stroke-linecap="round"/>
+          <path d="M 20 97 Q 15 93 13 88" fill="none" stroke="#5e5751" stroke-width="8" stroke-linecap="round"/>
+          <!-- Cuerpo blanco -->
+          <ellipse cx="60" cy="96" rx="30" ry="26" fill="#f8fafc"/>
+          <!-- Mancha gris pardo en el costado -->
+          <ellipse cx="44" cy="94" rx="14" ry="16" fill="#9c9186" transform="rotate(-15 44 94)"/>
+          <!-- Patitas blancas -->
+          <ellipse cx="47" cy="118" rx="9" ry="6" fill="#ffffff"/>
+          <ellipse cx="73" cy="118" rx="9" ry="6" fill="#ffffff"/>
+          <!-- Orejas gris pardo -->
+          <polygon points="32,52 28,24 52,40" fill="#8c8279"/>
+          <polygon points="88,52 92,24 68,40" fill="#8c8279"/>
+          <polygon points="35,48 32,30 48,41" fill="#f4acb7"/>
+          <polygon points="85,48 88,30 72,41" fill="#f4acb7"/>
+          <!-- Cabeza base gris atigrada -->
+          <ellipse cx="60" cy="58" rx="32" ry="26" fill="#8c8279"/>
+          <!-- Rayitas atigradas en la frente -->
+          <line x1="53" y1="36" x2="53" y2="44" stroke="#524b45" stroke-width="2.2" stroke-linecap="round"/>
+          <line x1="60" y1="35" x2="60" y2="45" stroke="#524b45" stroke-width="2.5" stroke-linecap="round"/>
+          <line x1="67" y1="36" x2="67" y2="44" stroke="#524b45" stroke-width="2.2" stroke-linecap="round"/>
+          <!-- Parte inferior de la carita y hocico blanco (patrón de la foto) -->
+          <path d="M 30 62 Q 46 58 60 49 Q 74 58 90 62 Q 86 83 60 84 Q 34 83 30 62 Z" fill="#f8fafc"/>
+          <!-- Gorrito de cumple -->
+          <polygon points="48,34 60,6 72,34" fill="#4cc9f0"/>
+          <circle cx="60" cy="5" r="4.5" fill="#ffd166"/>
+          <!-- Ojos -->
+          <circle cx="48" cy="56" r="4.5" fill="#1e243b"/>
+          <circle cx="72" cy="56" r="4.5" fill="#1e243b"/>
+          <circle cx="49.5" cy="54.5" r="1.5" fill="#ffffff"/>
+          <circle cx="73.5" cy="54.5" r="1.5" fill="#ffffff"/>
+          <!-- Mejillas -->
+          <ellipse cx="41" cy="64" rx="5" ry="3" fill="#ff8fa3" opacity="0.55"/>
+          <ellipse cx="79" cy="64" rx="5" ry="3" fill="#ff8fa3" opacity="0.55"/>
+          <!-- Naricita rosada -->
+          <polygon points="57,63 63,63 60,67" fill="#ff8fa3"/>
+          <path d="M 54 69 Q 57 73 60 68 Q 63 73 66 69" fill="none" stroke="#1e243b" stroke-width="2" stroke-linecap="round"/>
+          <!-- Bigotes -->
+          <line x1="25" y1="59" x2="40" y2="61" stroke="#cbd5e1" stroke-width="1.5" stroke-linecap="round"/>
+          <line x1="25" y1="66" x2="40" y2="65" stroke="#cbd5e1" stroke-width="1.5" stroke-linecap="round"/>
+          <line x1="95" y1="59" x2="80" y2="61" stroke="#cbd5e1" stroke-width="1.5" stroke-linecap="round"/>
+          <line x1="95" y1="66" x2="80" y2="65" stroke="#cbd5e1" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+      </div>
+
+
+      <!-- PASTEL -->
+      <div class="pastel-contenedor">
+        <div class="velas">
+          <div class="vela"><div class="llama"></div></div>
+          <div class="vela"><div class="llama"></div></div>
+          <div class="vela"><div class="llama"></div></div>
+        </div>
+
+        <div class="piso-superior">
+          <div class="glaseado">
+            <span class="chispa" style="top:5px; left:18px; background:#ff4d6d; transform:rotate(20deg);"></span>
+            <span class="chispa" style="top:8px; left:46px; background:#4cc9f0; transform:rotate(-15deg);"></span>
+            <span class="chispa" style="top:4px; left:76px; background:#ffd166; transform:rotate(35deg);"></span>
+            <span class="chispa" style="top:8px; left:102px; background:#06d6a0; transform:rotate(-25deg);"></span>
+          </div>
+        </div>
+
+        <div class="piso-inferior">
+          <div class="glaseado">
+            <span class="chispa" style="top:5px; left:18px; background:#ffd166; transform:rotate(-20deg);"></span>
+            <span class="chispa" style="top:8px; left:54px; background:#06d6a0; transform:rotate(15deg);"></span>
+            <span class="chispa" style="top:5px; left:90px; background:#4cc9f0; transform:rotate(-30deg);"></span>
+            <span class="chispa" style="top:8px; left:126px; background:#ff4d6d; transform:rotate(25deg);"></span>
+            <span class="chispa" style="top:5px; left:154px; background:#c77dff; transform:rotate(-10deg);"></span>
+          </div>
+          <div class="cinta"></div>
+        </div>
+
+        <div class="plato"></div>
+      </div>
+
+      <!-- DINOSAURIO CON GORRITO DE FIESTA -->
+      <div class="mascota dino" id="dino" title="Tócame">
+        <span class="globo-texto">¡Rawr, feliz día! 🦖</span>
+        <svg viewBox="0 0 120 130" width="100%" height="100%">
+          <!-- Púas de la espalda -->
+          <polygon points="84,48 98,54 84,62" fill="#ffd166"/>
+          <polygon points="86,65 102,72 86,80" fill="#ffd166"/>
+          <polygon points="86,82 100,89 84,96" fill="#ffd166"/>
+          <!-- Cola -->
+          <path d="M 80 105 Q 108 106 112 90 Q 98 95 82 92 Z" fill="#06d6a0"/>
+          <!-- Cuerpo -->
+          <ellipse cx="60" cy="92" rx="28" ry="28" fill="#06d6a0"/>
+          <!-- Pancita -->
+          <ellipse cx="52" cy="94" rx="16" ry="20" fill="#80ffdb"/>
+          <!-- Patitas -->
+          <rect x="42" y="112" width="12" height="10" rx="5" fill="#05b384"/>
+          <rect x="64" y="112" width="12" height="10" rx="5" fill="#05b384"/>
+          <!-- Cabeza -->
+          <ellipse cx="56" cy="54" rx="28" ry="24" fill="#06d6a0"/>
+          <!-- Gorrito de cumple -->
+          <polygon points="46,32 58,4 70,32" fill="#ff4d6d"/>
+          <circle cx="58" cy="4" r="4.5" fill="#ffd166"/>
+          <!-- Ojos -->
+          <circle cx="44" cy="50" r="4.5" fill="#1e243b"/>
+          <circle cx="64" cy="50" r="4.5" fill="#1e243b"/>
+          <circle cx="45.5" cy="48.5" r="1.5" fill="#ffffff"/>
+          <circle cx="65.5" cy="48.5" r="1.5" fill="#ffffff"/>
+          <!-- Mejillas -->
+          <ellipse cx="38" cy="58" rx="4.5" ry="2.8" fill="#ff758f" opacity="0.65"/>
+          <ellipse cx="70" cy="58" rx="4.5" ry="2.8" fill="#ff758f" opacity="0.65"/>
+          <!-- Sonrisa -->
+          <path d="M 46 62 Q 54 69 62 62" fill="none" stroke="#1e243b" stroke-width="2.2" stroke-linecap="round"/>
+          <!-- Bracito -->
+          <path d="M 44 86 Q 34 86 36 92" fill="none" stroke="#05b384" stroke-width="5" stroke-linecap="round"/>
+        </svg>
+      </div>
+    </div>
+
+    <div class="acciones" id="acciones">
+      <button class="btn-carta" id="abrirCarta">✉️ Leer dedicatoria</button>
+      <p class="subtitulo">Toca al gatito, al dino o el cielo para celebrar</p>
+    </div>
+  </main>
+
+  <!-- Ventana emergente con la dedicatoria -->
+  <div class="modal-fondo" id="modalCarta">
+    <div class="modal-caja">
+      <h2>Para ti en tu día ✨</h2>
+      <!-- PERSONALIZA TU MENSAJE AQUÍ -->
+      <p>
+        espero tengas un dia lindo lleno de felicidad y tranquilidad recuerda que siempre estare para ti y que eres alguien muy importante para mi y espero poder tenerte en mi vida durante muchos años mas que este dia sea  increible y lleno de felicidad te mando un fuerte abrazo y que todo lo que te propongas y sueñes se haga realidad te quiero mucho!
+      </p>
+      <button class="btn-cerrar" id="cerrarCarta">Cerrar</button>
+    </div>
+  </div>
+
+  <script>
+    // Cielo estrellado
+    const contenedorEstrellas = document.getElementById('estrellas');
+    for (let i = 0; i < 65; i++) {
+      const estrella = document.createElement('div');
+      estrella.className = 'estrella';
+      const tamano = Math.random() * 2.5 + 1;
+      estrella.style.width = `${tamano}px`;
+      estrella.style.height = `${tamano}px`;
+      estrella.style.left = `${Math.random() * 100}%`;
+      estrella.style.top = `${Math.random() * 85}%`;
+      estrella.style.setProperty('--duracion', `${Math.random() * 2 + 1.2}s`);
+      estrella.style.animationDelay = `${Math.random() * 3}s`;
+      contenedorEstrellas.appendChild(estrella);
+    }
+
+    // Interacción del gatito y el dinosaurio
+    function activarMascota(elemento) {
+      elemento.addEventListener('click', (e) => {
+        e.stopPropagation();
+        elemento.classList.add('hablando');
+        // Lanza un fuego artificial extra sobre la mascota al tocarla
+        const rect = elemento.getBoundingClientRect();
+        cohetes.push(new Cohete(rect.left + rect.width / 2, alto * 0.22));
+        clearTimeout(elemento.temporizador);
+        elemento.temporizador = setTimeout(() => {
+          elemento.classList.remove('hablando');
+        }, 2000);
+      });
+    }
+
+    activarMascota(document.getElementById('gatito'));
+    activarMascota(document.getElementById('dino'));
+
+    // Lógica de la tarjeta dedicatoria
+    const modalCarta = document.getElementById('modalCarta');
+    const abrirCarta = document.getElementById('abrirCarta');
+    const cerrarCarta = document.getElementById('cerrarCarta');
+
+    abrirCarta.addEventListener('click', (e) => {
+      e.stopPropagation();
+      modalCarta.classList.add('abierto');
+    });
+
+    cerrarCarta.addEventListener('click', () => {
+      modalCarta.classList.remove('abierto');
+    });
+
+    modalCarta.addEventListener('click', (e) => {
+      if (e.target === modalCarta) {
+        modalCarta.classList.remove('abierto');
+      }
+    });
+
+    // Fuegos artificiales con estela limpia
+    const canvas = document.getElementById('fuegos');
+    const ctx = canvas.getContext('2d');
+    const mensaje = document.getElementById('mensaje');
+    const acciones = document.getElementById('acciones');
+
+    let ancho, alto;
+    let primeraExplosionHecha = false;
+
+    function ajustarPantalla() {
+      ancho = canvas.width = window.innerWidth;
+      alto = canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', ajustarPantalla);
+    ajustarPantalla();
+
+    const colores = ['#ff4d6d', '#ffd166', '#06d6a0', '#4cc9f0', '#c77dff', '#ff9f1c'];
+    let cohetes = [];
+    let particulas = [];
+
+    class Cohete {
+      constructor(xDestino, yDestino) {
+        this.x = ancho / 2 + (Math.random() - 0.5) * (ancho * 0.4);
+        this.y = alto;
+        this.xDestino = xDestino ?? ancho * (0.2 + Math.random() * 0.6);
+        this.yDestino = yDestino ?? alto * (0.15 + Math.random() * 0.3);
+        this.velocidad = 7;
+        const angulo = Math.atan2(this.yDestino - this.y, this.xDestino - this.x);
+        this.vx = Math.cos(angulo) * this.velocidad;
+        this.vy = Math.sin(angulo) * this.velocidad;
+        this.color = colores[Math.floor(Math.random() * colores.length)];
+        this.estela = [];
+      }
+
+      actualizar() {
+        this.estela.push({ x: this.x, y: this.y });
+        if (this.estela.length > 8) this.estela.shift();
+
+        this.x += this.vx;
+        this.y += this.vy;
+        const distancia = Math.hypot(this.xDestino - this.x, this.yDestino - this.y);
+        if (distancia < 12 || this.y <= this.yDestino) {
+          this.explotar();
+          return false;
+        }
+        return true;
+      }
+
+      dibujar() {
+        for (let i = 0; i < this.estela.length; i++) {
+          const punto = this.estela[i];
+          const progreso = (i + 1) / this.estela.length;
+          ctx.save();
+          ctx.globalAlpha = progreso * 0.6;
+          ctx.beginPath();
+          ctx.arc(punto.x, punto.y, 2.5 * progreso, 0, Math.PI * 2);
+          ctx.fillStyle = this.color;
+          ctx.fill();
+          ctx.restore();
+        }
+
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, 3, 0, Math.PI * 2);
+        ctx.fillStyle = '#ffffff';
+        ctx.fill();
+      }
+
+      explotar() {
+        if (!primeraExplosionHecha) {
+          primeraExplosionHecha = true;
+          mensaje.classList.add('visible');
+          acciones.classList.add('visible');
+        }
+
+        const cantidad = 55;
+        for (let i = 0; i < cantidad; i++) {
+          particulas.push(new Particula(this.x, this.y, this.color));
+        }
+      }
+    }
+
+    class Particula {
+      constructor(x, y, color) {
+        this.x = x;
+        this.y = y;
+        this.color = color;
+        const angulo = Math.random() * Math.PI * 2;
+        const fuerza = Math.random() * 5 + 1.5;
+        this.vx = Math.cos(angulo) * fuerza;
+        this.vy = Math.sin(angulo) * fuerza;
+        this.alpha = 1;
+        this.desvanecimiento = Math.random() * 0.018 + 0.012;
+        this.estela = [];
+      }
+
+      actualizar() {
+        this.estela.push({ x: this.x, y: this.y });
+        if (this.estela.length > 5) this.estela.shift();
+
+        this.vx *= 0.96;
+        this.vy *= 0.96;
+        this.vy += 0.06;
+        this.x += this.vx;
+        this.y += this.vy;
+        this.alpha -= this.desvanecimiento;
+        return this.alpha > 0;
+      }
+
+      dibujar() {
+        if (this.estela.length > 1) {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, this.alpha * 0.5);
+          ctx.strokeStyle = this.color;
+          ctx.lineWidth = 2;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(this.estela[0].x, this.estela[0].y);
+          for (let i = 1; i < this.estela.length; i++) {
+            ctx.lineTo(this.estela[i].x, this.estela[i].y);
+          }
+          ctx.lineTo(this.x, this.y);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, this.alpha);
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, 2.2, 0, Math.PI * 2);
+        ctx.fillStyle = this.color;
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    setTimeout(() => {
+      cohetes.push(new Cohete(ancho / 2, alto * 0.25));
+    }, 500);
+
+    setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        cohetes.push(new Cohete());
+      }
+    }, 1800);
+
+    window.addEventListener('pointerdown', (e) => {
+      if (modalCarta.classList.contains('abierto')) return;
+      cohetes.push(new Cohete(e.clientX, e.clientY));
+    });
+
+    function animar() {
+      ctx.clearRect(0, 0, ancho, alto);
+
+      cohetes = cohetes.filter((c) => {
+        c.dibujar();
+        return c.actualizar();
+      });
+
+      particulas = particulas.filter((p) => {
+        p.dibujar();
+        return p.actualizar();
+      });
+
+      requestAnimationFrame(animar);
+    }
+
+    animar();
+  </script>
+</body>
+</html>
